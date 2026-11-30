@@ -1,0 +1,72 @@
+# Active Game Process Names (one per line, with or without .exe, case-insensitive)
+# Processes listed here:
+#   1) Drain gaming credits while running
+#   2) Are closed immediately when gaming credits reach 0
+#
+# Note: Any .exe launched from GAME_DIRECTORIES in .env (Steam, Epic, Riot, XboxGames)
+# is ALREADY detected automatically even if it is not listed here!
+
+# Riot / FPS / Competitive
+VALORANT-Win64-Shipping
+League of Legends
+FortniteClient-Win64-Shipping
+cs2
+csgo
+dota2
+r5apex
+Overwatch
+RainbowSix
+RainbowSix_Vulkan
+cod
+ModernWarfare
+TslGame
+EscapeFromTarkov
+RocketLeague
+Marvel-Win64-Shipping
+Deadlock
+
+# Roblox & Minecraft
+RobloxPlayerBeta
+RobloxPlayerLauncher
+Minecraft.Windows
+# Uncomment javaw below if he plays Minecraft Java Edition (note: javaw is also used by other Java apps)
+# javaw
+
+# Popular PC Games
+GTA5
+GTA5_Enhanced
+FiveM
+FiveM_GTAProcess
+RDR2
+GenshinImpact
+StarRail
+ZenlessZoneZero
+eldenring
+Cyberpunk2077
+bg3
+bg3_dx11
+FC24
+FC25
+EA SPORTS FC 25
+Terraria
+Stardew Valley
+Among Us
+FallGuys_client_game
+Palworld-Win64-Shipping
+Helldivers2
+Warframe.x64
+Destiny2
+PathOfExileSteam
+PathOfExile
+WorldOfWarcraft
+Wow
+WowClassic
+Diablo IV
+Hearthstone
+osu!
+GeometryDash
+BrawlStars
+BlueStacks
+HD-Player
+LdVBoxHeadless
+dnplayer

@@ -1,0 +1,16 @@
+[Unit]
+Description=Math Practice Lab & Gaming Credit Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Change 'ubuntu' and the path below to match your VM username and folder location
+User=ubuntu
+WorkingDirectory=/home/ubuntu/MATH
+ExecStart=/usr/bin/python3 /home/ubuntu/MATH/server.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

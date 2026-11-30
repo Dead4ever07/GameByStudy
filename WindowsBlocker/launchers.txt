@@ -1,0 +1,30 @@
+# Game Launchers (one per line, with or without .exe, case-insensitive)
+# Launchers do NOT drain gaming credits while idle in the background,
+# but when BLOCK_LAUNCHERS_AT_ZERO=true and credits are 0, these launchers
+# are closed so he cannot browse or launch games without credits.
+
+steam
+steamwebhelper
+EpicGamesLauncher
+RiotClientServices
+RiotClientUx
+LeagueClient
+LeagueClientUx
+Battle.net
+EADesktop
+EABackgroundService
+Origin
+upc
+UbisoftConnect
+GalaxyClient
+Playnite.DesktopApp
+Playnite.FullscreenApp
+CurseForge
+Overwolf
+XboxPcApp
+MinecraftLauncher
+PrismLauncher
+Modrinth App
+MultiMC
+lunarclient
+Badlion Client

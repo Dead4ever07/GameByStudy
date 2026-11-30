@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Exam Practice — Earn Gaming Credits</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">∫</div>
+        <div>
+          <h1 class="brand-title">Math Practice Lab</h1>
+          <p class="brand-subtitle">100 Multiple Choice · Fichas 1–5</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-tab active" data-tab="test" id="tab-test">Study &amp; Earn</button>
+        <button class="nav-tab" data-tab="bank" id="tab-bank">Exercise Bank <span class="pill" id="bank-badge">100</span></button>
+        <button class="nav-tab" data-tab="history" id="tab-history">History &amp; Log</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="credit-chip credit-zero" id="header-credit-chip" title="Current gaming time budget">
+          <span class="credit-icon">🎮</span>
+          <span id="header-credit-time">0m left</span>
+        </div>
+        <div class="solved-chip" title="Exercises solved">
+          <span class="dot"></span>
+          <span id="header-solved-count">0 / 100</span>
+        </div>
+        <button class="icon-btn" id="admin-btn" type="button" title="Admin Controls" aria-label="Admin Controls">
+          🔒
+        </button>
+        <button class="icon-btn" id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+          ◐
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Server Connection Banner (shown only if API cannot be reached) -->
+    <div id="server-error-banner" class="card alert-card" style="display:none;">
+      <strong>Cannot connect to the Math Practice server.</strong>
+      <p class="muted small">Make sure <code>python3 server.py</code> is running on your VM and you opened this page via <code>http://&lt;VM_IP&gt;:8000</code> (not <code>file://</code>).</p>
+    </div>
+
+    <!-- VIEW 1: STUDY & EARN (DASHBOARD / QUICK PRACTICE / TEST RUNNER / RESULTS) -->
+    <section id="view-test" class="view active">
+      <!-- Dashboard (idle state) -->
+      <div id="test-dashboard" class="dashboard-grid">
+        <!-- Gaming Credit Wallet Banner -->
+        <div class="card credit-banner">
+          <div class="credit-banner-left">
+            <span class="eyebrow">Gaming Time Budget</span>
+            <div class="credit-balance-row">
+              <span class="credit-big" id="dash-credit-time">0m</span>
+              <span class="credit-hours-sub muted" id="dash-credit-hours">(0.00 hours available)</span>
+            </div>
+            <p class="muted small" id="dash-credit-hint">
+              Solve <strong>1 problem</strong> correctly to earn <strong>+15 min</strong> of gaming time (capped at <strong>2h / day</strong>).
+            </p>
+          </div>
+          <div class="credit-banner-right">
+            <div class="daily-cap-header">
+              <span>Earned Today</span>
+              <strong id="dash-daily-text">0 / 120 min</strong>
+            </div>
+            <div class="progress-bar-wrap daily-bar-wrap">
+              <div class="progress-bar-fill daily-bar-fill" id="dash-daily-fill" style="width:0%"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="dash-daily-remaining">120 min left to earn today</span>
+              <span id="dash-daily-questions">0 / 8 problems</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Study Modes Hero Card -->
+        <div class="card hero-card">
+          <div class="hero-copy">
+            <span class="eyebrow">Choose How to Study</span>
+            <h2>Solve Math Problems to Unlock Gaming Time</h2>
+            <p class="muted">
+              Use <strong>Quick Practice</strong> to earn <strong>+15 minutes</strong> one problem at a time,
+              or take a <strong>20-Question Practice Test</strong> scored like the real exam (+1 correct, −0.25 wrong).
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-lg" id="start-quick-btn" type="button">
+                ⚡ Quick Practice (1-by-1)
+              </button>
+              <button class="btn btn-secondary btn-lg" id="start-test-btn" type="button">
+                Start 20-Question Test
+              </button>
+              <button class="btn btn-secondary" id="resume-test-btn" type="button" style="display:none;">
+                Resume Current Test
+              </button>
+            </div>
+            <p class="notice-text" id="pool-notice"></p>
+          </div>
+
+          <div class="progress-ring-panel">
+            <div class="stat-box">
+              <div class="stat-big" id="dash-unsolved">100</div>
+              <div class="stat-label">Remaining Unsolved</div>
+            </div>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="dash-progress-fill" style="width:0%"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="dash-solved-pct">0% mastered</span>
+              <span id="dash-solved-num">0 / 100 solved</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Progress by Topic (Fichas 1–5)</h3>
+          </div>
+          <div id="topic-breakdown" class="topic-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Credit &amp; Anti-Guessing Rules</h3>
+          </div>
+          <ul class="rules-list">
+            <li><span class="badge badge-correct">+15 min</span> Each newly solved math problem (unused credits roll over!)</li>
+            <li><span class="badge badge-topic">2h / day</span> Daily earning cap (8 problems/day) to build a steady habit</li>
+            <li><span class="badge badge-wrong">60s wait</span> Wrong answer in Quick Practice triggers a cooldown on that problem</li>
+            <li><span class="badge badge-neutral">Test Mode</span> Credits = ⌊net score⌋ × 15 min (+1 right, −0.25 wrong, 0 blank)</li>
+          </ul>
+          <p class="muted small">
+            Solutions stay locked until you solve the exercise correctly.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Practice (1-by-1) Runner -->
+      <div id="quick-practice" style="display:none;">
+        <div class="card quick-topbar">
+          <div class="quick-topbar-left">
+            <button class="btn btn-ghost btn-sm" id="quick-back-btn" type="button">← Dashboard</button>
+            <h2 class="test-title">Quick Practice</h2>
+            <select id="quick-topic-select" class="select select-sm">
+              <option value="all">All Topics</option>
+            </select>
+          </div>
+          <div class="quick-topbar-right">
+            <span class="answered-pill" id="quick-remaining-pill">100 unsolved</span>
+            <button class="btn btn-secondary btn-sm" id="quick-skip-btn" type="button">Skip / Another Problem</button>
+          </div>
+        </div>
+
+        <div id="quick-question-container"></div>
+      </div>
+
+      <!-- Active Test Runner -->
+      <div id="test-runner" style="display:none;">
+        <div class="test-sticky-bar card">
+          <div class="test-bar-top">
+            <div>
+              <h2 class="test-title">Practice Test (<span id="runner-total">20</span> Questions)</h2>
+              <p class="muted small">
+                Scoring: <strong class="text-correct">+1</strong> correct ·
+                <strong class="text-wrong">−0.25</strong> wrong ·
+                <strong>0</strong> blank · Credits = ⌊score⌋ × 15 min
+              </p>
+            </div>
+            <div class="test-bar-right">
+              <div class="timer-pill" id="test-timer">00:00</div>
+              <div class="answered-pill" id="test-answered-count">0 / 20 answered</div>
+              <button class="btn btn-ghost" id="abandon-test-btn" type="button">Exit</button>
+              <button class="btn btn-primary" id="submit-test-btn" type="button">Submit &amp; Grade Test</button>
+            </div>
+          </div>
+          <div class="question-nav" id="question-nav"></div>
+        </div>
+
+        <div id="test-questions-list" class="questions-stack"></div>
+
+        <div class="test-bottom-submit">
+          <button class="btn btn-primary btn-lg" id="submit-test-bottom-btn" type="button">
+            Submit &amp; Grade Test
+          </button>
+        </div>
+      </div>
+
+      <!-- Test Results & Review -->
+      <div id="test-results" style="display:none;">
+        <div class="card results-summary">
+          <div class="results-header">
+            <div>
+              <span class="eyebrow">Test Graded (Server Verified)</span>
+              <h2>Your Score: <span id="res-score" class="score-highlight">0.00</span> / <span id="res-max">20</span></h2>
+              <p class="muted" id="res-solved-msg"></p>
+              <p class="credit-earned-msg" id="res-credit-msg"></p>
+            </div>
+            <div class="results-actions">
+              <button class="btn btn-primary" id="new-test-after-btn" type="button">New 20-Question Test</button>
+              <button class="btn btn-secondary" id="back-dashboard-btn" type="button">Back to Dashboard</button>
+            </div>
+          </div>
+
+          <div class="results-metrics">
+            <div class="metric-card metric-correct">
+              <div class="metric-val" id="res-correct">0</div>
+              <div class="metric-lbl">Correct (+1 pt) · Solved</div>
+            </div>
+            <div class="metric-card metric-wrong">
+              <div class="metric-val" id="res-wrong">0</div>
+              <div class="metric-lbl">Wrong (−0.25 pt)</div>
+            </div>
+            <div class="metric-card metric-blank">
+              <div class="metric-val" id="res-blank">0</div>
+              <div class="metric-lbl">Unanswered (0 pt)</div>
+            </div>
+            <div class="metric-card metric-time">
+              <div class="metric-val" id="res-time">00:00</div>
+              <div class="metric-lbl">Time Elapsed</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="results-review-list" class="questions-stack"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: EXERCISE BANK -->
+    <section id="view-bank" class="view">
+      <div class="card bank-toolbar">
+        <div class="toolbar-row">
+          <input type="search" id="bank-search" class="input" placeholder="Search questions or exam source (e.g. Exame 2024, ln x)..." />
+          <select id="bank-topic-filter" class="select">
+            <option value="all">All Topics (100)</option>
+          </select>
+          <select id="bank-status-filter" class="select">
+            <option value="all">All Statuses</option>
+            <option value="unsolved">Unsolved Only</option>
+            <option value="solved">Solved Only</option>
+          </select>
+        </div>
+        <div class="toolbar-meta">
+          <span id="bank-showing-count" class="muted small">Showing 100 exercises</span>
+          <div class="toolbar-btns">
+            <span class="muted small" id="bank-lock-note">Solutions unlock once you solve each exercise.</span>
+            <button class="btn btn-ghost btn-sm" id="toggle-all-solutions-btn" type="button">Expand Unlocked Solutions</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bank-list" class="questions-stack"></div>
+    </section>
+
+    <!-- VIEW 3: HISTORY & CREDIT LOG -->
+    <section id="view-history" class="view">
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="card-header between">
+          <div>
+            <h3>Gaming Credit Activity</h3>
+            <p class="muted small">Recent credits earned from math, spent while gaming, or adjusted by Admin.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="refresh-log-btn" type="button">Refresh</button>
+        </div>
+        <div id="credit-log-list" class="history-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header between">
+          <div>
+            <h3>Test History</h3>
+            <p class="muted small">All submitted practice tests and their scores.</p>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Admin PIN & Control Modal -->
+  <div id="admin-modal" class="modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="card modal-card">
+      <div class="card-header between">
+        <h3 id="admin-modal-title">Admin Controls</h3>
+        <button class="icon-btn" id="admin-close-btn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Locked state -->
+      <div id="admin-locked-view">
+        <p class="muted small">Enter your Admin PIN (configured in <code>MATH/.env</code>) to manage credits, view all solutions, or reset progress.</p>
+        <form id="admin-pin-form" class="pin-form">
+          <input type="password" id="admin-pin-input" class="input" placeholder="Enter Admin PIN" autocomplete="off" required />
+          <button class="btn btn-primary" type="submit">Unlock</button>
+        </form>
+        <p class="error-text" id="admin-pin-error"></p>
+      </div>
+
+      <!-- Unlocked state -->
+      <div id="admin-unlocked-view" style="display:none;">
+        <div class="admin-section">
+          <div class="admin-stat-row">
+            <span>Current Balance: <strong id="admin-balance-val">0m</strong></span>
+            <span>Earned Today: <strong id="admin-daily-val">0 / 120m</strong></span>
+          </div>
+
+          <label class="muted small" style="display:block; margin-bottom:6px;">Quick Credit Adjustment</label>
+          <div class="toolbar-btns" style="margin-bottom:12px;">
+            <button class="btn btn-secondary btn-sm admin-add-btn" data-min="15" type="button">+15 min</button>
+            <button class="btn btn-secondary btn-sm admin-add-btn" data-min="30" type="button">+30 min</button>
+            <button class="btn btn-secondary btn-sm admin-add-btn" data-min="60" type="button">+1 hour</button>
+            <button class="btn btn-danger-outline btn-sm admin-add-btn" data-min="-15" type="button">−15 min</button>
+            <button class="btn btn-danger-outline btn-sm" id="admin-zero-btn" type="button">Set to 0</button>
+          </div>
+
+          <div class="pin-form" style="margin-bottom:10px;">
+            <input type="number" id="admin-set-min-input" class="input" min="0" step="5" placeholder="Set exact minutes (e.g. 45)" />
+            <button class="btn btn-primary btn-sm" id="admin-set-min-btn" type="button">Set Budget</button>
+          </div>
+          <input type="text" id="admin-note-input" class="input" style="width:100%;" placeholder="Optional reason/note (e.g. Bonus for good test grade)" />
+        </div>
+
+        <div class="admin-section">
+          <label class="muted small" style="display:block; margin-bottom:8px;">Daily Cap &amp; Progress Tools</label>
+          <div class="toolbar-btns">
+            <button class="btn btn-secondary btn-sm" id="admin-reset-cap-btn" type="button">Reset Today's 2h Cap</button>
+            <button class="btn btn-secondary btn-sm" id="admin-export-btn" type="button">Export Backup JSON</button>
+            <button class="btn btn-danger-outline btn-sm" id="admin-clear-history-btn" type="button">Clear Test History</button>
+            <button class="btn btn-danger-outline btn-sm" id="admin-reset-solved-btn" type="button">Reset All 100 Solved</button>
+          </div>
+          <p class="muted small" style="margin-top:10px;">
+            While unlocked, you can also view all solutions and toggle Solved checkboxes in the <strong>Exercise Bank</strong>.
+          </p>
+        </div>
+
+        <div class="admin-footer">
+          <span class="small text-correct" id="admin-status-msg"></span>
+          <button class="btn btn-ghost btn-sm" id="admin-lock-btn" type="button">🔒 Lock Admin Mode</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/contrib/auto-render.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
