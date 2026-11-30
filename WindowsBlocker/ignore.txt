@@ -1,0 +1,62 @@
+# Background Helpers & Non-Game Processes to IGNORE (never drain time, never blocked)
+# Supports exact names or wildcards (*). One per line, case-insensitive, with or without .exe.
+# Any process in Session 0 (Windows background services) is ALSO automatically ignored.
+
+# Crash handlers, web helpers, updaters, overlays
+*CrashHandler*
+*CrashReport*
+*ErrorReport*
+*ErrorHandler*
+*WebHelper*
+*CEFSubProcess*
+*CefSharp*
+*QtWebEngineProcess*
+*Updater*
+*UpdateAgent*
+*Overlay*
+*GameOverlay*
+*Unins*
+*Setup*
+*Install*
+
+# Riot background helpers & Vanguard
+RiotClient*
+vgtray
+vgc
+vgm
+LeagueCrashHandler*
+
+# Epic / Unreal background helpers
+EpicWebHelper
+EpicOnlineServices*
+EOSOverlay*
+UnrealCEFSubProcess
+
+# Steam / Valve background helpers
+steamwebhelper
+steamerrorreporter
+steamservice
+GameOverlayUI
+streaming_client
+fossilize_replay
+
+# Anti-cheat services & helpers
+EasyAntiCheat*
+BEService*
+BEDaisy
+PnkBstr*
+FACEIT*
+EAAntiCheat*
+
+# Rockstar / EA / Ubisoft / Battle.net / Xbox background helpers
+SocialClubHelper
+RockstarService
+RockstarErrorHandler
+Agent
+BlizzardError
+UplayWebCore
+upc_helper
+GamingServices*
+XboxGameBar*
+GameBar*
+GameBarFTServer

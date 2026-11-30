@@ -8,8 +8,11 @@ steamwebhelper
 EpicGamesLauncher
 RiotClientServices
 RiotClientUx
+RiotClientUxRender
+RiotClientElectron
 LeagueClient
 LeagueClientUx
+LeagueClientUxRender
 Battle.net
 EADesktop
 EABackgroundService
@@ -28,3 +31,4 @@ Modrinth App
 MultiMC
 lunarclient
 Badlion Client
+RobloxPlayerLauncher

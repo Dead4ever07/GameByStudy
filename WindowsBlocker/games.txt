@@ -27,7 +27,6 @@ Deadlock
 
 # Roblox & Minecraft
 RobloxPlayerBeta
-RobloxPlayerLauncher
 Minecraft.Windows
 # Uncomment javaw below if he plays Minecraft Java Edition (note: javaw is also used by other Java apps)
 # javaw

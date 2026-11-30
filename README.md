@@ -135,3 +135,11 @@ Click the **🔒** icon in the top-right corner of the Math Practice Lab web app
 - **Reset all 100 solved exercises** once he completes the bank.
 - **Export a full JSON backup** of `progress.json`.
 - Click **🔒 Lock Admin Mode** when you're done!
+
+
+
+## Install
+
+```bash
+powershell -ExecutionPolicy Bypass -File .\Install-MathGuard.ps1
+``` 

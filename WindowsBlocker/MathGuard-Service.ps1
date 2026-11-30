@@ -9,6 +9,7 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $EnvFile = Join-Path $ScriptDir ".env"
 $GamesFile = Join-Path $ScriptDir "games.txt"
 $LaunchersFile = Join-Path $ScriptDir "launchers.txt"
+$IgnoreFile = Join-Path $ScriptDir "ignore.txt"
 
 $DataDir = "C:\ProgramData\MathGuard"
 $StatusFile = Join-Path $DataDir "status.json"
@@ -69,6 +70,31 @@ function Load-ProcessNameList {
         }
     }
     return $set
+}
+
+function Load-WildcardList {
+    param([string]$Path)
+    $list = @()
+    if (-not (Test-Path $Path)) { return $list }
+    foreach ($rawLine in (Get-Content -Path $Path -Encoding UTF8)) {
+        $line = $rawLine.Trim()
+        if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith("#")) { continue }
+        if ($line.EndsWith(".exe", [System.StringComparison]::OrdinalIgnoreCase)) {
+            $line = $line.Substring(0, $line.Length - 4)
+        }
+        if (-not [string]::IsNullOrWhiteSpace($line)) {
+            $list += $line
+        }
+    }
+    return $list
+}
+
+function Test-MatchesAnyPattern {
+    param([string]$Value, [string[]]$Patterns)
+    foreach ($pat in $Patterns) {
+        if ($Value -like $pat) { return $true }
+    }
+    return $false
 }
 
 function Parse-Bool {
@@ -153,6 +179,22 @@ $ApiToken = if ($cfg.ContainsKey("API_TOKEN")) { $cfg["API_TOKEN"] } else { "" }
 $PollSeconds = [math]::Max(5, (Parse-Int -Val ($cfg["POLL_INTERVAL_SECONDS"]) -Default 15))
 $FailClosed = Parse-Bool -Val ($cfg["FAIL_CLOSED"]) -Default $true
 $BlockLaunchersAtZero = Parse-Bool -Val ($cfg["BLOCK_LAUNCHERS_AT_ZERO"]) -Default $true
+$UseGameDirectories = Parse-Bool -Val ($cfg["USE_GAME_DIRECTORIES"]) -Default $true
+
+$ExcludedSubfolders = @(
+    "\riot client\",
+    "\launcher\",
+    "\epic online services\",
+    "\easyanticheat\",
+    "\battleye\",
+    "\vanguard\",
+    "\redist\",
+    "\_commonredist\",
+    "\directx\",
+    "\support\",
+    "\crashreporter\",
+    "\crashpad\"
+)
 
 $WarnThresholds = @()
 $warnRaw = if ($cfg.ContainsKey("WARN_AT_MINUTES")) { $cfg["WARN_AT_MINUTES"] } else { "15,5,1" }
@@ -192,10 +234,11 @@ $WarnedThresholds = New-Object 'System.Collections.Generic.HashSet[int]'
 $WasGaming = $false
 $GameStopwatch = [System.Diagnostics.Stopwatch]::new()
 
-# Reload lists every 10 polls so admin edits to games.txt / launchers.txt take effect without restarting
+# Reload lists every 10 polls so admin edits to games.txt / launchers.txt / ignore.txt take effect without restarting
 $PollCount = 0
 $GameNames = Load-ProcessNameList -Path $GamesFile
 $LauncherNames = Load-ProcessNameList -Path $LaunchersFile
+$IgnorePatterns = @(Load-WildcardList -Path $IgnoreFile)
 
 while ($true) {
     $loopStart = [System.Diagnostics.Stopwatch]::StartNew()
@@ -203,18 +246,22 @@ while ($true) {
     if (($PollCount % 10) -eq 0) {
         $GameNames = Load-ProcessNameList -Path $GamesFile
         $LauncherNames = Load-ProcessNameList -Path $LaunchersFile
+        $IgnorePatterns = @(Load-WildcardList -Path $IgnoreFile)
     }
 
-    # 1. Inspect running processes across all sessions
+    # 1. Inspect running interactive user-session processes (skip Session 0 background services!)
     $runningGames = @()
     $runningLaunchers = @()
     try {
         $allProcs = Get-CimInstance -ClassName Win32_Process -ErrorAction Stop
         foreach ($p in $allProcs) {
+            # Games played by a user always run in an interactive session (SessionId > 0), never Session 0
+            if ($null -eq $p.SessionId -or [int]$p.SessionId -eq 0) { continue }
+
             $baseName = Normalize-ProcName -Name $p.Name
             if ([string]::IsNullOrWhiteSpace($baseName)) { continue }
 
-            # Precedence: games.txt -> launchers.txt -> GAME_DIRECTORIES
+            # Precedence: games.txt -> launchers.txt -> ignore.txt -> GAME_DIRECTORIES (excluding helper subfolders)
             if ($GameNames.Contains($baseName)) {
                 $runningGames += $p
                 continue
@@ -223,12 +270,28 @@ while ($true) {
                 $runningLaunchers += $p
                 continue
             }
-            if (-not [string]::IsNullOrWhiteSpace($p.ExecutablePath) -and $GameDirs.Count -gt 0) {
+            if ($IgnorePatterns.Count -gt 0 -and (Test-MatchesAnyPattern -Value $baseName -Patterns $IgnorePatterns)) {
+                continue
+            }
+            if ($UseGameDirectories -and (-not [string]::IsNullOrWhiteSpace($p.ExecutablePath)) -and $GameDirs.Count -gt 0) {
                 $exeLow = $p.ExecutablePath.ToLowerInvariant()
+                $inGameDir = $false
                 foreach ($gdir in $GameDirs) {
                     if ($exeLow.StartsWith($gdir)) {
-                        $runningGames += $p
+                        $inGameDir = $true
                         break
+                    }
+                }
+                if ($inGameDir) {
+                    $isHelperPath = $false
+                    foreach ($sub in $ExcludedSubfolders) {
+                        if ($exeLow.Contains($sub)) {
+                            $isHelperPath = $true
+                            break
+                        }
+                    }
+                    if (-not $isHelperPath) {
+                        $runningGames += $p
                     }
                 }
             }
@@ -278,7 +341,8 @@ while ($true) {
             if (-not $WasGaming) {
                 $GameStopwatch.Restart()
                 $WasGaming = $true
-                Write-GuardLog "Gaming session started: $gameListText (balance: $(Format-TimeSpanShort $secondsLeft))"
+                $pathsText = ($runningGames | ForEach-Object { if ($_.ExecutablePath) { $_.ExecutablePath } else { $_.Name } } | Select-Object -Unique) -join " | "
+                Write-GuardLog "Gaming session started: $gameListText [$pathsText] (balance: $(Format-TimeSpanShort $secondsLeft))"
                 # Small initial tick isn't deducted until next poll so elapsed time is exact
             } else {
                 $elapsedSec = [int][math]::Round($GameStopwatch.Elapsed.TotalSeconds)

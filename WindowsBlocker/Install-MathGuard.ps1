@@ -62,7 +62,7 @@ Get-CimInstance Win32_Process | Where-Object {
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
 
-foreach ($file in @("MathGuard-Service.ps1", "MathGuard-Tray.ps1", ".env", "games.txt", "launchers.txt", "Test-Connection.ps1")) {
+foreach ($file in @("MathGuard-Service.ps1", "MathGuard-Tray.ps1", ".env", "games.txt", "launchers.txt", "ignore.txt", "Test-Connection.ps1")) {
     Copy-Item -Path (Join-Path $SourceDir $file) -Destination (Join-Path $InstallDir $file) -Force
 }
 
@@ -74,7 +74,7 @@ Write-Host "Securing folder permissions (Administrators & SYSTEM only for config
 & icacls.exe $InstallDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(RX)" | Out-Null
 
 # Secret / sensitive files: ONLY SYSTEM and Administrators (Standard Users cannot even read .env!)
-foreach ($secretFile in @(".env", "MathGuard-Service.ps1", "games.txt", "launchers.txt", "Test-Connection.ps1")) {
+foreach ($secretFile in @(".env", "MathGuard-Service.ps1", "games.txt", "launchers.txt", "ignore.txt", "Test-Connection.ps1")) {
     $p = Join-Path $InstallDir $secretFile
     & icacls.exe $p /inheritance:r /grant:r "*S-1-5-18:F" "*S-1-5-32-544:F" | Out-Null
 }
